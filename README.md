@@ -16,35 +16,103 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+# LifeLink Frontend
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+React Native and Expo application for the LifeLink blood bank platform. It provides authentication, donor search, emergency blood requests, blood bank lookup, and profile screens.
 
-## Get a fresh project
+## Local setup
 
-When you're ready, run:
+### Requirements
+
+- Node.js 18 or newer
+- npm
+- A running LifeLink backend
+- Expo Go, an Android emulator, an iOS simulator, or a web browser
+
+### 1. Install dependencies
 
 ```bash
-npm run reset-project
+cd -LifeLink-frontend
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### 2. Configure the backend URL
 
-## Learn more
+Create or update `.env` in this directory:
 
-To learn more about developing your project with Expo, look at the following resources:
+```env
+EXPO_PUBLIC_API_URL=http://localhost:6759/api
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+For Expo Go on a physical device, `localhost` refers to the phone. Replace it with the backend host's LAN IP, for example:
 
-## Join the community
+```env
+EXPO_PUBLIC_API_URL=http://192.168.1.20:6759/api
+```
 
-Join our community of developers creating universal apps.
+Restart the Expo process after changing environment variables.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 3. Start the application
+
+```bash
+npm start
+```
+
+Useful target commands:
+
+```bash
+npm run web
+npm run android
+npm run ios
+npm run lint
+```
+
+Open the local URL shown by Expo, or scan the QR code with Expo Go. The backend must be available at the URL configured in `EXPO_PUBLIC_API_URL`.
+
+## Routing
+
+The app uses Expo Router file-based routing. Every `.tsx` file in `app/` becomes a route based on its file name.
+
+| URL | File | Access |
+|---|---|---|
+| `/` | `app/index.tsx` | Redirects to `/home` with a saved token or `/login` otherwise |
+| `/login` | `app/login.tsx` | Public |
+| `/register` | `app/register.tsx` | Public |
+| `/verify-otp?email=<email>` | `app/verify-otp.tsx` | Registration OTP verification |
+| `/forgot-password` | `app/forgot-password.tsx` | Public password recovery |
+| `/home` | `app/home.tsx` | Requires a saved token |
+| `/search` | `app/search.tsx` | Requires a saved token |
+| `/emergencyblood` | `app/emergencyblood.tsx` | Requires a saved token |
+| `/createemergencyblood` | `app/createemergencyblood.tsx` | Requires a saved token |
+| `/donor` | `app/donor.tsx` | Requires a saved token |
+| `/profile` | `app/profile.tsx` | Requires a saved token |
+
+`app/_layout.tsx` defines the root Stack and wraps all screens with `AuthProvider`. Authentication state and the JWT are stored in AsyncStorage by `app/AuthContext.tsx`.
+
+Examples of navigation calls:
+
+```tsx
+router.push("/search");
+router.replace("/login");
+router.push(`/verify-otp?email=${email}`);
+```
+
+The `/` and protected screen components use `Redirect` or call `router.replace("/login")` when no token is present.
+
+## API routing
+
+API calls use:
+
+```text
+${EXPO_PUBLIC_API_URL}/user/<backend-route>
+```
+
+For a local backend, the base is `http://localhost:6759/api`, so for example `http://localhost:6759/api/user/login`.
+
+## Troubleshooting
+
+- **Cannot reach the backend:** verify `EXPO_PUBLIC_API_URL`, backend startup, MongoDB connectivity, and that the device/emulator can access the host.
+- **Android emulator:** usually use `http://10.0.2.2:6759/api` instead of `localhost`.
+- **Environment changes not applied:** stop Expo and restart it; clear cache with `npx expo start -c` if needed.
+- **Metro dependencies changed:** run `npm install` again.
